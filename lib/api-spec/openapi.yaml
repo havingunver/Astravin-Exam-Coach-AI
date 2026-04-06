@@ -1,22 +1,33 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Sınav Koçu API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: students
+    description: Student profile operations
+  - name: subjects
+    description: Subject and topic operations
+  - name: study-plans
+    description: Study plan operations
+  - name: sessions
+    description: Study session tracking
+  - name: coach
+    description: AI coaching operations
+  - name: dashboard
+    description: Dashboard summary operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +35,442 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /students/me:
+    get:
+      operationId: getStudentProfile
+      tags: [students]
+      summary: Get student profile
+      responses:
+        "200":
+          description: Student profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+    patch:
+      operationId: updateStudentProfile
+      tags: [students]
+      summary: Update student profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStudentBody"
+      responses:
+        "200":
+          description: Updated student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  /subjects:
+    get:
+      operationId: listSubjects
+      tags: [subjects]
+      summary: List all subjects with topics
+      responses:
+        "200":
+          description: List of subjects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subject"
+    post:
+      operationId: createSubject
+      tags: [subjects]
+      summary: Create a subject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubjectBody"
+      responses:
+        "201":
+          description: Created subject
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+
+  /subjects/{id}:
+    get:
+      operationId: getSubject
+      tags: [subjects]
+      summary: Get subject by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Subject
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+        "404":
+          description: Not found
+
+  /subjects/{id}/topics:
+    post:
+      operationId: createTopic
+      tags: [subjects]
+      summary: Add topic to subject
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTopicBody"
+      responses:
+        "201":
+          description: Created topic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Topic"
+
+  /topics/{id}:
+    patch:
+      operationId: updateTopic
+      tags: [subjects]
+      summary: Update topic mastery / status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTopicBody"
+      responses:
+        "200":
+          description: Updated topic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Topic"
+    delete:
+      operationId: deleteTopic
+      tags: [subjects]
+      summary: Delete topic
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /study-plans:
+    get:
+      operationId: listStudyPlans
+      tags: [study-plans]
+      summary: List study plans
+      responses:
+        "200":
+          description: List of study plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudyPlan"
+    post:
+      operationId: createStudyPlan
+      tags: [study-plans]
+      summary: Create a new study plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStudyPlanBody"
+      responses:
+        "201":
+          description: Created study plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyPlan"
+
+  /study-plans/{id}:
+    get:
+      operationId: getStudyPlan
+      tags: [study-plans]
+      summary: Get a study plan with its tasks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Study plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyPlan"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteStudyPlan
+      tags: [study-plans]
+      summary: Delete study plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /study-plans/{id}/tasks:
+    post:
+      operationId: createStudyTask
+      tags: [study-plans]
+      summary: Add task to study plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStudyTaskBody"
+      responses:
+        "201":
+          description: Created task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyTask"
+
+  /tasks/{id}:
+    patch:
+      operationId: updateStudyTask
+      tags: [study-plans]
+      summary: Update task completion status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStudyTaskBody"
+      responses:
+        "200":
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyTask"
+    delete:
+      operationId: deleteStudyTask
+      tags: [study-plans]
+      summary: Delete study task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /sessions:
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List study sessions
+      responses:
+        "200":
+          description: List of study sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudySession"
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Log a study session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionBody"
+      responses:
+        "201":
+          description: Created session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudySession"
+
+  /sessions/{id}:
+    patch:
+      operationId: updateSession
+      tags: [sessions]
+      summary: Update/end a study session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSessionBody"
+      responses:
+        "200":
+          description: Updated session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudySession"
+    delete:
+      operationId: deleteSession
+      tags: [sessions]
+      summary: Delete session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /coach/message:
+    post:
+      operationId: sendCoachMessage
+      tags: [coach]
+      summary: Send message to AI coach and get response
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoachMessageBody"
+      responses:
+        "200":
+          description: Coach response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachResponse"
+
+  /coach/history:
+    get:
+      operationId: getCoachHistory
+      tags: [coach]
+      summary: Get coach conversation history
+      responses:
+        "200":
+          description: Conversation history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CoachMessage"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/weekly-progress:
+    get:
+      operationId: getWeeklyProgress
+      tags: [dashboard]
+      summary: Get weekly study progress (last 7 days)
+      responses:
+        "200":
+          description: Weekly progress data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DailyProgress"
+
+  /dashboard/weak-topics:
+    get:
+      operationId: getWeakTopics
+      tags: [dashboard]
+      summary: Get list of weak/incomplete topics
+      responses:
+        "200":
+          description: Weak topics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WeakTopic"
+
+  /dashboard/streak:
+    get:
+      operationId: getStreak
+      tags: [dashboard]
+      summary: Get current study streak info
+      responses:
+        "200":
+          description: Streak info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreakInfo"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +481,415 @@ components:
       required:
         - status
 
+    Student:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        examName:
+          type: string
+        examDate:
+          type: ["string", "null"]
+        targetUniversity:
+          type: ["string", "null"]
+        targetDepartment:
+          type: ["string", "null"]
+        dailyGoalMinutes:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - name
+        - examName
+        - dailyGoalMinutes
+        - createdAt
+        - updatedAt
+
+    UpdateStudentBody:
+      type: object
+      properties:
+        name:
+          type: string
+        examName:
+          type: string
+        examDate:
+          type: ["string", "null"]
+        targetUniversity:
+          type: ["string", "null"]
+        targetDepartment:
+          type: ["string", "null"]
+        dailyGoalMinutes:
+          type: integer
+
+    Subject:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        color:
+          type: string
+        icon:
+          type: ["string", "null"]
+        topics:
+          type: array
+          items:
+            $ref: "#/components/schemas/Topic"
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - color
+        - topics
+        - createdAt
+
+    CreateSubjectBody:
+      type: object
+      properties:
+        name:
+          type: string
+        color:
+          type: string
+        icon:
+          type: ["string", "null"]
+      required:
+        - name
+        - color
+
+    Topic:
+      type: object
+      properties:
+        id:
+          type: integer
+        subjectId:
+          type: integer
+        name:
+          type: string
+        masteryLevel:
+          type: integer
+          description: "0=not started, 1=weak, 2=medium, 3=mastered"
+        isCompleted:
+          type: boolean
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - subjectId
+        - name
+        - masteryLevel
+        - isCompleted
+        - createdAt
+        - updatedAt
+
+    CreateTopicBody:
+      type: object
+      properties:
+        name:
+          type: string
+        masteryLevel:
+          type: integer
+        notes:
+          type: ["string", "null"]
+      required:
+        - name
+
+    UpdateTopicBody:
+      type: object
+      properties:
+        name:
+          type: string
+        masteryLevel:
+          type: integer
+        isCompleted:
+          type: boolean
+        notes:
+          type: ["string", "null"]
+
+    StudyPlan:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        startDate:
+          type: string
+        endDate:
+          type: string
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/StudyTask"
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - startDate
+        - endDate
+        - tasks
+        - createdAt
+
+    CreateStudyPlanBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        startDate:
+          type: string
+        endDate:
+          type: string
+      required:
+        - title
+        - startDate
+        - endDate
+
+    StudyTask:
+      type: object
+      properties:
+        id:
+          type: integer
+        planId:
+          type: integer
+        subjectId:
+          type: ["integer", "null"]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        scheduledDate:
+          type: string
+        durationMinutes:
+          type: integer
+        isCompleted:
+          type: boolean
+        completedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - planId
+        - title
+        - scheduledDate
+        - durationMinutes
+        - isCompleted
+        - createdAt
+
+    CreateStudyTaskBody:
+      type: object
+      properties:
+        subjectId:
+          type: ["integer", "null"]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        scheduledDate:
+          type: string
+        durationMinutes:
+          type: integer
+      required:
+        - title
+        - scheduledDate
+        - durationMinutes
+
+    UpdateStudyTaskBody:
+      type: object
+      properties:
+        title:
+          type: string
+        isCompleted:
+          type: boolean
+        scheduledDate:
+          type: string
+        durationMinutes:
+          type: integer
+
+    StudySession:
+      type: object
+      properties:
+        id:
+          type: integer
+        subjectId:
+          type: ["integer", "null"]
+        topicId:
+          type: ["integer", "null"]
+        durationMinutes:
+          type: integer
+        notes:
+          type: ["string", "null"]
+        mood:
+          type: ["string", "null"]
+          description: "great, good, okay, bad"
+        studiedAt:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - durationMinutes
+        - studiedAt
+        - createdAt
+
+    CreateSessionBody:
+      type: object
+      properties:
+        subjectId:
+          type: ["integer", "null"]
+        topicId:
+          type: ["integer", "null"]
+        durationMinutes:
+          type: integer
+        notes:
+          type: ["string", "null"]
+        mood:
+          type: ["string", "null"]
+        studiedAt:
+          type: string
+      required:
+        - durationMinutes
+        - studiedAt
+
+    UpdateSessionBody:
+      type: object
+      properties:
+        durationMinutes:
+          type: integer
+        notes:
+          type: ["string", "null"]
+        mood:
+          type: ["string", "null"]
+
+    CoachMessageBody:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    CoachResponse:
+      type: object
+      properties:
+        reply:
+          type: string
+        sentiment:
+          type: string
+          description: "motivational, analytical, encouraging, warning"
+      required:
+        - reply
+        - sentiment
+
+    CoachMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        role:
+          type: string
+          description: "user or assistant"
+        content:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - role
+        - content
+        - createdAt
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalStudyMinutes:
+          type: integer
+        todayStudyMinutes:
+          type: integer
+        dailyGoalMinutes:
+          type: integer
+        totalTopics:
+          type: integer
+        completedTopics:
+          type: integer
+        weakTopicsCount:
+          type: integer
+        activePlanTitle:
+          type: ["string", "null"]
+        examDaysLeft:
+          type: ["integer", "null"]
+        currentStreak:
+          type: integer
+      required:
+        - totalStudyMinutes
+        - todayStudyMinutes
+        - dailyGoalMinutes
+        - totalTopics
+        - completedTopics
+        - weakTopicsCount
+        - currentStreak
+
+    DailyProgress:
+      type: object
+      properties:
+        date:
+          type: string
+        minutes:
+          type: integer
+        sessionsCount:
+          type: integer
+      required:
+        - date
+        - minutes
+        - sessionsCount
+
+    WeakTopic:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        subjectName:
+          type: string
+        subjectColor:
+          type: string
+        masteryLevel:
+          type: integer
+      required:
+        - id
+        - name
+        - subjectName
+        - subjectColor
+        - masteryLevel
+
+    StreakInfo:
+      type: object
+      properties:
+        currentStreak:
+          type: integer
+        longestStreak:
+          type: integer
+        lastStudyDate:
+          type: ["string", "null"]
+        studiedDaysThisWeek:
+          type: integer
+      required:
+        - currentStreak
+        - longestStreak
+        - studiedDaysThisWeek
