@@ -5,3 +5,4 @@ export * from "./study_plans";
 export * from "./study_tasks";
 export * from "./study_sessions";
 export * from "./coach_messages";
+export * from "./routines";

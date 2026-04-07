@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, coachMessagesTable, studentsTable, subjectsTable, topicsTable, studySessionsTable } from "@workspace/db";
+import { db, coachMessagesTable, studentsTable, subjectsTable, topicsTable, studySessionsTable, routinesTable } from "@workspace/db";
 import { SendCoachMessageBody } from "@workspace/api-zod";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { desc } from "drizzle-orm";
@@ -27,10 +27,13 @@ router.post("/coach/message", async (req, res): Promise<void> => {
   }
 
   const [student] = await db.select().from(studentsTable).limit(1);
-  const subjects = await db.select().from(subjectsTable);
-  const topics = await db.select().from(topicsTable);
-  const recentSessions = await db.select().from(studySessionsTable).orderBy(desc(studySessionsTable.createdAt)).limit(5);
-  const history = await db.select().from(coachMessagesTable).orderBy(coachMessagesTable.createdAt);
+  const [subjects, topics, recentSessions, history, routines] = await Promise.all([
+    db.select().from(subjectsTable),
+    db.select().from(topicsTable),
+    db.select().from(studySessionsTable).orderBy(desc(studySessionsTable.createdAt)).limit(5),
+    db.select().from(coachMessagesTable).orderBy(coachMessagesTable.createdAt),
+    db.select().from(routinesTable),
+  ]);
 
   const weakTopics = topics.filter(t => t.masteryLevel <= 1 && !t.isCompleted);
   const completedTopics = topics.filter(t => t.isCompleted);
@@ -40,6 +43,11 @@ router.post("/coach/message", async (req, res): Promise<void> => {
     ? Math.max(0, Math.ceil((new Date(student.examDate).getTime() - Date.now()) / 86400000))
     : null;
 
+  const DAY_NAMES = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+  const routineSummary = routines.length > 0
+    ? routines.map(r => `${DAY_NAMES[r.dayOfWeek]} ${r.startTime}-${r.endTime}: ${r.label}`).join("\n")
+    : "Henüz rutin girilmemiş";
+
   const systemPrompt = `Sen "Sınav Koçu" adlı yapay zeka destekli kişisel bir koçsun. Adın Sınav Koçu. Türkiye'deki üniversite ve lise sınavlarına (YKS, LGS) hazırlanan öğrencilerle çalışıyorsun.
 
 Öğrenci Profili:
@@ -48,17 +56,22 @@ router.post("/coach/message", async (req, res): Promise<void> => {
 ${examDaysLeft !== null ? `- Sınava ${examDaysLeft} gün kaldı` : ""}
 ${student?.targetUniversity ? `- Hedef: ${student.targetUniversity} / ${student.targetDepartment ?? ""}` : ""}
 - Günlük Çalışma Hedefi: ${student?.dailyGoalMinutes ?? 120} dakika
+- Seviyesi: ${student?.studentLevel ?? "intermediate"}
+${student?.studyHoursAvailable ? `- Günde ${student.studyHoursAvailable} saat ayırabilir` : ""}
 
 Akademik Durum:
 - Dersler: ${subjects.map(s => s.name).join(", ") || "Henüz ders eklenmemiş"}
 - Tamamlanan Konular: ${completedTopics.length} / ${topics.length}
 - Zayıf Konular: ${weakTopics.slice(0, 5).map(t => t.name).join(", ") || "Tespit edilmedi"}
-- Son oturum sayısı: ${recentSessions.length}
+- Son çalışma oturumları: ${recentSessions.length}
+
+Haftalık Rutin (öğrencinin programı):
+${routineSummary}
 
 Konuşma Tarzın:
 - Sıcak, samimi ve arkadaşça; öğrencinin ablası/abisi gibi davran
 - Öğrencinin zayıf konularını biliyorsun ama bunu direkt yüzüne vurmak yerine doğal, destekleyici bir dille öneriye dönüştür
-  Örnek: "İntegral biraz zorlu gözüküyor, istersen beraber bir plan yapalım mı?" gibi
+- Rutinlere ve programa bağlamsal atıflar yap (ör: "Bugün dershane günün değil mi, akşam biraz zaman ayırabilirsin")
 - Önce öğrencinin nasıl hissettiğini önemse, sonra akademik konulara geç
 - Kısa ve öz yanıtlar ver (2-4 cümle ideal), gerektiğinde biraz daha uzat
 - Asla eleştirici veya ders veren bir ton kullanma
